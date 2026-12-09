@@ -8,7 +8,7 @@ async function api<T>(path: string, init: RequestInit = {}, token?: string): Pro
   if (init.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
   if (token) headers.set('Authorization', `Bearer ${token}`);
   let response = await fetch(`${API}${path}`, { ...init, headers });
-  if (response.status === 401 && token && !path.startsWith('/auth/')) {
+  if (response.status === 401 && token && !['/auth/login','/auth/register','/auth/refresh','/auth/verify-email','/auth/resend-verification','/auth/forgot-password','/auth/reset-password'].includes(path)) {
     const refresh = sessionStorage.getItem('ofoq_refresh_token');
     if (refresh) {
       const renewed = await fetch(`${API}/auth/refresh`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refreshToken: refresh }) });
@@ -55,7 +55,7 @@ export function App() {
   useEffect(() => {
     if (!token || !selected) { setMessages([]); return; }
     api<Message[]>(`/conversations/${encodeURIComponent(selected)}/messages`, {}, token)
-      .then(rows => setMessages([...rows].reverse())).catch(err => setNotice(err.message));
+      .then(rows => setMessages(rows)).catch(err => setNotice(err.message));
   }, [token, selected]);
   async function submitAuth(e: FormEvent) {
     e.preventDefault(); setBusy(true); setNotice('');
