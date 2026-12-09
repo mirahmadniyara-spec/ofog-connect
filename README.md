@@ -2,45 +2,53 @@
 
 A standalone, API-first communication and community platform for the Ofoq Andisheh ecosystem.
 
-## Project direction
+## Architecture and interfaces
 
-Ofoq Connect is designed as an independent service with multiple interfaces. WordPress is an integration surface, not the backend or system of record.
+- **Independent API:** NestJS / TypeScript with PostgreSQL and Prisma.
+- **Web/PWA:** React + Vite. The prototype now includes registration/login, account workspace, conversation list, direct-conversation creation, and basic message send/read through the API.
+- **TypeScript client:** `packages/client-ts/src/index.ts`, a platform-neutral REST client for browser, PWA, and JavaScript-based mobile clients.
+- **API contract:** `docs/api/openapi.yaml`.
+- **WordPress bridge:** `integrations/wordpress/ofoq-connect-bridge`, a secure HTTPS launch link for WordPress installations that support custom plugins. It does not provide SSO.
+- **Mobile/desktop:** Flutter, React Native, Kotlin, Swift, PWA, Electron, or Tauri can connect through the same HTTPS API. Mobile clients should keep refresh tokens in Keychain/Keystore.
 
-Planned architecture:
-- NestJS / TypeScript API
-- PostgreSQL with Prisma
-- Redis infrastructure (distributed rate limiting and background work are not yet wired)
-- React + Vite web client and PWA foundation
-- Docker Compose deployment foundation
-- WordPress bridge for linking to the independent application
+PostgreSQL is the source of truth. No client interface should connect directly to the database.
 
-## Current source package
+## Current development package
 
-The current development package is **v0.2 (multiface foundation)**. It contains the API, authentication and account flows, profile and conversation endpoints, web client foundation, database schema, deployment scaffolding, WordPress bridge, and Persian deployment/security notes.
+The v0.2 development source package includes:
+- Account registration, email verification, login, refresh rotation, logout, and password reset endpoints.
+- Argon2id password hashing and hashed one-time/refresh tokens.
+- Profile and conversation/message REST endpoints with server-side membership checks.
+- React web client foundation and initial messaging workspace.
+- PostgreSQL/Prisma schema and initial migration.
+- Dockerfiles, Compose scaffolding, CI workflow, and WordPress bridge.
+- Initial TypeScript client and OpenAPI contract.
 
-## Important status
+## Verification status
 
-This is an early development foundation, **not a production-ready deployed service**.
+Static syntax checks were completed locally for 26 TypeScript/TSX source files with no syntax diagnostics; PHP syntax check for the WordPress bridge passed; JSON configuration files parsed successfully; ZIP archive integrity was checked.
 
-Not yet implemented or verified:
-- Live voice/video calling (WebRTC, SFU, TURN)
-- Real-time messaging transport, presence, and push notifications
-- Full social feed, events, and community workflows
-- AI gateway and voice/STT/TTS features
-- Native Android/iOS applications
-- Production deployment, TLS, SMTP delivery, backups, and monitoring
-- Full dependency installation, Prisma validation/migration, and end-to-end tests
+A full dependency installation attempt timed out in this environment. Therefore, a complete TypeScript typecheck/build, Jest run, Prisma validation/generation/migration, and database-backed integration test have **not** been confirmed. Docker/PostgreSQL runtime was unavailable in the local environment.
 
-Do not use this repository as a production service until the outstanding implementation, security review, and deployment checks are complete.
+## Not yet implemented or production-verified
 
-## Privacy and safety principles
+- Real-time messaging transport, presence, and push notifications.
+- Voice/video calls (WebRTC, SFU, TURN).
+- Full social feed, groups/events workflows, and learning modules.
+- AI gateway, voice, speech-to-text, and text-to-speech.
+- Native Android/iOS applications and multi-platform end-to-end tests.
+- Browser production token handling using a secure BFF/HttpOnly-cookie design. The current web prototype stores session tokens in sessionStorage and must not be treated as production-ready.
+- Production deployment, domain/TLS, SMTP, backups, monitoring, rate-limit storage shared across replicas, and security review.
+- WordPress SSO. The bridge is a launch link only.
 
-- Store passwords using Argon2id and never commit credentials or environment secrets.
-- Use short-lived access tokens and hashed, rotating refresh tokens.
-- Require explicit consent for recording, transcription, or AI processing.
-- Enforce authorization on the server, not only in the user interface.
-- Apply configurable quotas and abuse controls.
+## Security requirements before public launch
 
-## Repository status
+- Never commit `.env`, production secrets, database dumps, private keys, or personal data.
+- Configure a strong random `JWT_ACCESS_SECRET`, HTTPS, SMTP, backups, and monitoring.
+- Verify consent and retention policies before recording, transcription, or AI processing.
+- Enforce authorization in the API, not only in the user interface.
+- Apply configurable quotas, abuse controls, and a shared rate-limit backend for multi-instance deployment.
 
-This repository is the canonical home for the Ofoq Connect project. Keep the WordPress.com site as a public information/entry page until the independent service is actually deployed.
+**This repository is an early development baseline, not a production-ready deployed service.**
+
+The current WordPress.com Simple plan cannot install custom plugins or host the independent backend. Keep the existing WordPress.com page as the public information/entry page until the independent service is deployed.
