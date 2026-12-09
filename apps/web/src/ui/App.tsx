@@ -61,8 +61,8 @@ export function App() {
     e.preventDefault(); setBusy(true); setNotice('');
     try {
       if (mode === 'register') {
-        const data = await api<{emailDelivery:string}>('/auth/register', {method:'POST',body:JSON.stringify({email,password,displayName})});
-        setNotice(data.emailDelivery === 'sent' ? 'حساب ساخته شد؛ پیوند تأیید ایمیل ارسال شد.' : 'حساب ساخته شد اما سرویس ایمیل هنوز تنظیم نشده است.');
+        const data = await api<{message:string}>('/auth/register', {method:'POST',body:JSON.stringify({email,password,displayName})});
+        setNotice(data.message || 'در صورت ایجاد حساب، پیوند تأیید ایمیل ارسال می‌شود.');
       } else {
         const data = await api<{accessToken:string;refreshToken:string}>('/auth/login', {method:'POST',body:JSON.stringify({email,password})});
         sessionStorage.setItem('ofoq_access_token',data.accessToken); sessionStorage.setItem('ofoq_refresh_token',data.refreshToken);
@@ -102,6 +102,6 @@ export function App() {
       <form onSubmit={submitAuth}>{mode==='register' && <label>نام نمایشی<input value={displayName} onChange={e=>setDisplayName(e.target.value)} minLength={2} maxLength={60} required/></label>}
         <label>ایمیل<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required autoComplete="email"/></label>
         <label>گذرواژه<input type="password" value={password} onChange={e=>setPassword(e.target.value)} minLength={mode==='register'?12:1} required autoComplete={mode==='register'?'new-password':'current-password'}/></label>
-        <button className="primary" disabled={busy}>{busy?'در حال ارسال…':mode==='login'?'ورود به افق کانکت':'ایجاد حساب'}</button></form>
+        <button className="primary" disabled={busy}>{busy?'در حال ارسال…':mode==='login'?'ورود به افق کانکت':'ایجاد حساب'}</button></form>{mode==='login' && <p className="privacy"><a href="/forgot-password">گذرواژه‌ام را فراموش کرده‌ام</a> · <a href="/verify-email">تأیید ایمیل</a></p>}
       {notice && <p className="notice" role="status">{notice}</p>}<p className="privacy">نسخه توسعه‌ای است؛ اطلاعات حساس یا اسناد محرمانه وارد نکنید.</p></section><footer>جامعهٔ آرمانی یافتنی نیست؛ ساختنی است.</footer></main>;
 }
