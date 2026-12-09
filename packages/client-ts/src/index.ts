@@ -29,11 +29,15 @@ export class OfoqConnectClient {
   register(input: { email: string; password: string; displayName: string }) {
     return this.request('/auth/register', { method: 'POST', body: JSON.stringify(input) });
   }
-  login(input: { email: string; password: string }) {
-    return this.request<OfoqSession>('/auth/login', { method: 'POST', body: JSON.stringify(input) });
+  async login(input: { email: string; password: string }) {
+    const session = await this.request<OfoqSession>('/auth/login', { method: 'POST', body: JSON.stringify(input) });
+    await this.options.onTokens?.({ accessToken: session.accessToken, refreshToken: session.refreshToken });
+    return session;
   }
-  refresh(refreshToken: string) {
-    return this.request<OfoqSession>('/auth/refresh', { method: 'POST', body: JSON.stringify({ refreshToken }) });
+  async refresh(refreshToken: string) {
+    const session = await this.request<OfoqSession>('/auth/refresh', { method: 'POST', body: JSON.stringify({ refreshToken }) });
+    await this.options.onTokens?.({ accessToken: session.accessToken, refreshToken: session.refreshToken });
+    return session;
   }
   logout(refreshToken: string) {
     return this.request<{ success: boolean }>('/auth/logout', { method: 'POST', body: JSON.stringify({ refreshToken }) });
