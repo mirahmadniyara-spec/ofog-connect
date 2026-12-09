@@ -1,0 +1,80 @@
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+const API = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000/api/v1';
+type User = { id: string; email: string; profile?: { displayName: string }; roles?: string[] };
+type Conversation = { id: string; kind: 'DIRECT'|'GROUP'; participants: Array<{userId:string}>; latestMessage?: {body:string;createdAt:string} | null };
+type Message = { id: string; senderId: string; body: string; createdAt: string; sender?: {profile?:{displayName?:string}} };
+async function api<T>(path: string, init: RequestInit = {}, token?: string): Promise<T> {
+  const headers = new Headers(init.headers);
+  if (init.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+  if (token) headers.set('Authorization', `Bearer ${token}`);
+  const response = await fetch(`${API}${path}`, { ...init, headers });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(Array.isArray(data.message) ? data.message.join('، ') : data.message || 'درخواست انجام نشد.');
+  return data as T;
+}
+export function App() {
+  const [mode, setMode] = useState<'login'|'register'>('login');
+  const [token, setToken] = useState(() => sessionStorage.getItem('ofoq_access_token') || '');
+  const [refreshToken, setRefreshToken] = useState(() => sessionStorage.getItem('ofoq_refresh_token') || '');
+  const [user, setUser] = useState<User|null>(null);
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [selected, setSelected] = useState('');
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [email, setEmail] = useState(''); const [password, setPassword] = useState(''); const [displayName, setDisplayName] = useState('');
+  const [message, setMessage] = useState(''); const [notice, setNotice] = useState(''); const [busy, setBusy] = useState(false);
+  const signOut = useCallback(async () => {
+    if (refreshToken) { try { await api('/auth/logout', {method:'POST',body:JSON.stringify({refreshToken})}); } catch {} }
+    sessionStorage.removeItem('ofoq_access_token'); sessionStorage.removeItem('ofoq_refresh_token');
+    setToken(''); setRefreshToken(''); setUser(null); setConversations([]); setMessages([]); setSelected('');
+  }, [refreshToken]);
+  const loadWorkspace = useCallback(async (access: string) => {
+    const [me, chats] = await Promise.all([api<User>('/me', {}, access), api<Conversation[]>('/conversations', {}, access)]);
+    setUser(me); setConversations(chats);
+    if (selected && !chats.some(c => c.id === selected)) setSelected('');
+  }, [selected]);
+  useEffect(() => { if (token) loadWorkspace(token).catch(() => signOut()); }, [token, loadWorkspace, signOut]);
+  useEffect(() => {
+    if (!token || !selected) { setMessages([]); return; }
+    api<Message[]>(`/conversations/${encodeURIComponent(selected)}/messages`, {}, token)
+      .then(rows => setMessages([...rows].reverse())).catch(err => setNotice(err.message));
+  }, [token, selected]);
+  async function submitAuth(e: FormEvent) {
+    e.preventDefault(); setBusy(true); setNotice('');
+    try {
+      if (mode === 'register') {
+        const data = await api<{emailDelivery:string}>('/auth/register', {method:'POST',body:JSON.stringify({email,password,displayName})});
+        setNotice(data.emailDelivery === 'sent' ? 'حساب ساخته شد؛ پیوند تأیید ایمیل ارسال شد.' : 'حساب ساخته شد اما سرویس ایمیل هنوز تنظیم نشده است.');
+      } else {
+        const data = await api<{accessToken:string;refreshToken:string}>('/auth/login', {method:'POST',body:JSON.stringify({email,password})});
+        sessionStorage.setItem('ofoq_access_token',data.accessToken); sessionStorage.setItem('ofoq_refresh_token',data.refreshToken);
+        setRefreshToken(data.refreshToken); setToken(data.accessToken); setNotice('ورود موفق بود.');
+      }
+    } catch (err) { setNotice(err instanceof Error ? err.message : 'خطای ارتباط با سرویس.'); }
+    finally { setBusy(false); }
+  }
+  async function sendMessage(e: FormEvent) {
+    e.preventDefault(); if (!selected || !message.trim()) return; setBusy(true);
+    try {
+      const created = await api<Message>(`/conversations/${encodeURIComponent(selected)}/messages`, {method:'POST',body:JSON.stringify({body:message})}, token);
+      setMessages(rows => [...rows, created]); setMessage('');
+    } catch (err) { setNotice(err instanceof Error ? err.message : 'ارسال پیام ناموفق بود.'); }
+    finally { setBusy(false); }
+  }
+  if (token && user) return <main className="shell workspace">
+    <header><span className="mark">ا</span><div><strong>افق کانکت</strong><small>خوش آمدید، {user.profile?.displayName || user.email}</small></div><button className="quiet" onClick={signOut}>خروج</button></header>
+    <section className="hero compact"><p className="eyebrow">زیست‌بوم افق اندیشه</p><h1>فضای گفت‌وگو و همکاری</h1><p>هسته پیام‌رسانی پایه فعال در نسخه توسعه‌ای.</p></section>
+    <section className="chat-layout">
+      <aside className="panel chat-list"><h2>گفت‌وگوها</h2>{conversations.length ? conversations.map(c => <button key={c.id} className={`chat-item ${selected===c.id?'chosen':''}`} onClick={()=>setSelected(c.id)}><strong>{c.kind==='GROUP'?'گروه':'گفت‌وگوی مستقیم'}</strong><small>{c.latestMessage?.body || 'هنوز پیامی ثبت نشده'}</small></button>) : <p className="privacy">هنوز گفت‌وگویی ندارید.</p>}</aside>
+      <section className="panel chat-room"><h2>{selected?'پیام‌ها':'یک گفت‌وگو را انتخاب کنید'}</h2>{selected ? <><div className="messages">{messages.map(m=><article key={m.id} className={`bubble ${m.senderId===user.id?'mine':''}`}><small>{m.sender?.profile?.displayName || (m.senderId===user.id?'شما':'عضو')}</small><p>{m.body}</p><time>{new Date(m.createdAt).toLocaleString('fa-IR')}</time></article>)}</div><form className="send-form" onSubmit={sendMessage}><input aria-label="متن پیام" value={message} onChange={e=>setMessage(e.target.value)} maxLength={5000} placeholder="پیام خود را بنویسید…" required/><button className="primary" disabled={busy}>ارسال</button></form></> : <p className="privacy">برای شروع پیام‌رسانی، یک گفت‌وگوی موجود را انتخاب کنید. ایجاد گروه و دعوت اعضا در مرحله بعدی توسعه قرار دارد.</p>}</section>
+    </section>
+    {notice && <p className="notice" role="status">{notice}</p>}<footer>جامعهٔ آرمانی یافتنی نیست؛ ساختنی است.</footer>
+  </main>;
+  return <main className="shell"><header><span className="mark">ا</span><div><strong>افق کانکت</strong><small>گفت‌وگو، همکاری، یادگیری</small></div></header>
+    <section className="hero"><p className="eyebrow">زیست‌بوم افق اندیشه</p><h1>اندیشه‌ها را به هم پیوند بزنیم.</h1><p>فضایی مستقل و چندرابطی برای ارتباط اجتماعی، انجمن‌ها و ابزارهای هوشمند.</p></section>
+    <section className="panel"><div className="tabs"><button className={mode==='login'?'active':''} onClick={()=>setMode('login')}>ورود</button><button className={mode==='register'?'active':''} onClick={()=>setMode('register')}>ساخت حساب</button></div>
+      <form onSubmit={submitAuth}>{mode==='register' && <label>نام نمایشی<input value={displayName} onChange={e=>setDisplayName(e.target.value)} minLength={2} maxLength={60} required/></label>}
+        <label>ایمیل<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required autoComplete="email"/></label>
+        <label>گذرواژه<input type="password" value={password} onChange={e=>setPassword(e.target.value)} minLength={mode==='register'?12:1} required autoComplete={mode==='register'?'new-password':'current-password'}/></label>
+        <button className="primary" disabled={busy}>{busy?'در حال ارسال…':mode==='login'?'ورود به افق کانکت':'ایجاد حساب'}</button></form>
+      {notice && <p className="notice" role="status">{notice}</p>}<p className="privacy">نسخه توسعه‌ای است؛ اطلاعات حساس یا اسناد محرمانه وارد نکنید.</p></section><footer>جامعهٔ آرمانی یافتنی نیست؛ ساختنی است.</footer></main>;
+}
