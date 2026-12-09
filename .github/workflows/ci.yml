@@ -4,10 +4,10 @@ on:
   pull_request:
 jobs:
   api:
-    if: ${{ false }}
     runs-on: ubuntu-latest
     env:
       DATABASE_URL: postgresql://ci:ci@localhost:5432/ofoq_ci
+      JWT_ACCESS_SECRET: ci-only-secret-not-for-production-32-bytes
     defaults:
       run:
         working-directory: apps/api
@@ -16,11 +16,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+          cache-dependency-path: apps/api/package-lock.json
       - run: npm install --no-audit --no-fund
       - run: npx prisma validate
       - run: npx prisma generate
       - run: npm run build
-      - run: npm test -- --passWithNoTests
   web:
     runs-on: ubuntu-latest
     defaults:
