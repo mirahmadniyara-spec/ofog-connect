@@ -28,6 +28,16 @@ The local v0.2 development bundle includes:
 
 The GitHub repository now contains an initial NestJS/Prisma API implementation under `apps/api`, including registration, Argon2id password hashing, JWT login, authenticated profile lookup, persisted direct/group conversations, and membership-checked message read/write endpoints. This is a real backend source foundation, but it is not yet a complete social/communications product or a deployed service.
 
+## Run locally with Docker Compose
+
+1. Copy `.env.example` to `.env`.
+2. Replace `POSTGRES_PASSWORD` and `JWT_ACCESS_SECRET` with strong random values. Configure SMTP (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`) and set `FRONTEND_URL` / `CORS_ORIGINS` to the actual web origin.
+3. Run `docker compose up --build -d` from the repository root. The API container applies committed Prisma migrations before starting.
+4. Open `http://localhost:8080`. The API listens on `http://localhost:3000` (both ports are bound to loopback by default; put a TLS reverse proxy in front before exposing publicly).
+5. Back up the PostgreSQL volume and protect `.env`. Do not use the example secrets in production.
+
+The Compose stack is a self-hosted development/staging baseline. It does not include Redis, WebRTC/SFU/TURN, object storage, or a production reverse proxy.
+
 ## Verification status
 
 Static syntax checks were completed locally for 26 TypeScript/TSX source files with no syntax diagnostics; PHP syntax check for the WordPress bridge passed; JSON configuration files parsed successfully; ZIP archive integrity was checked.
