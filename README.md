@@ -26,7 +26,7 @@ The local v0.2 development bundle includes:
 
 ## Repository synchronization status
 
-The GitHub repository currently contains the README, web-client source, TypeScript client, OpenAPI draft, environment template, and CI configuration. The complete API/NestJS and Prisma source tree is **not yet synchronized into GitHub**; do not clone this repository expecting a deployable backend. A separate local source archive has been prepared for delivery in this conversation.
+The GitHub repository now contains an initial NestJS/Prisma API implementation under `apps/api`, including registration, Argon2id password hashing, JWT login, authenticated profile lookup, persisted direct/group conversations, and membership-checked message read/write endpoints. This is a real backend source foundation, but it is not yet a complete social/communications product or a deployed service.
 
 ## Verification status
 
@@ -36,14 +36,14 @@ A full dependency installation attempt timed out in this environment. Therefore,
 
 ## Not yet implemented or production-verified
 
-- Real-time messaging transport, presence, and push notifications.
+- Real-time messaging transport (WebSocket), presence, and push notifications.
 - Voice/video calls (WebRTC, SFU, TURN).
 - Full social feed, groups/events workflows, and learning modules.
 - AI gateway, voice, speech-to-text, and text-to-speech.
 - Native Android/iOS applications and multi-platform end-to-end tests.
 - Browser production token handling using a secure BFF/HttpOnly-cookie design. The current web prototype stores session tokens in sessionStorage and must not be treated as production-ready.
 - Production deployment, domain/TLS, SMTP, backups, monitoring, rate-limit storage shared across replicas, and security review.
-- WordPress SSO. The bridge is a launch link only.
+- WordPress SSO. The current bridge package is a launch link only and must not be presented as full integration.
 
 ## Security requirements before public launch
 
