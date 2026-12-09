@@ -10,6 +10,7 @@ This directory contains the first committed backend implementation, not a mock U
 - Opaque 384-bit refresh tokens stored only as SHA-256 hashes, rotated on refresh, and revocable on logout. Refresh rotation uses a conditional database update to prevent concurrent reuse.
 - Authenticated `GET /api/v1/auth/me` profile endpoint.
 - Request DTO validation, Helmet headers, and explicit CORS allow-list.
+- Global in-memory API throttling (100 requests/minute per client IP) and stricter limits on registration/login (5/minute) and refresh (10/minute).
 
 ## Not implemented yet
 Email verification, password reset, social feed, real-time message transport, WebRTC/SFU/TURN, AI gateway, moderation workflows, and production deployment are not implemented by this foundation. Conversation and message persistence endpoints exist, but have not yet been integration-tested against a live database.
@@ -30,4 +31,4 @@ Email verification, password reset, social feed, real-time message transport, We
 
 Refresh tokens are returned in the response body for API clients. A production browser integration should use a Secure, HttpOnly, SameSite cookie and CSRF protections rather than local storage.
 
-Do not use `prisma db push` as a production migration strategy. Production requires reviewed migrations, backups, TLS, monitoring, rate limits, email verification, and a security review.
+Do not use `prisma db push` as a production migration strategy. Production requires reviewed migrations, backups, TLS, monitoring, distributed rate-limit storage (for multi-instance deployments), correct reverse-proxy IP configuration, email verification, and a security review. The current in-memory throttler is suitable as a baseline for a single instance, not as a shared production limiter across multiple replicas.
