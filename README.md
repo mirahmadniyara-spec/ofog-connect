@@ -15,7 +15,7 @@ PostgreSQL is the source of truth. No client interface should connect directly t
 
 ## Current development package
 
-The v0.2 development source package includes:
+The local v0.2 development bundle includes:
 - Account registration, email verification, login, refresh rotation, logout, and password reset endpoints.
 - Argon2id password hashing and hashed one-time/refresh tokens.
 - Profile and conversation/message REST endpoints with server-side membership checks.
@@ -23,6 +23,10 @@ The v0.2 development source package includes:
 - PostgreSQL/Prisma schema and initial migration.
 - Dockerfiles, Compose scaffolding, CI workflow, and WordPress bridge.
 - Initial TypeScript client and OpenAPI contract.
+
+## Repository synchronization status
+
+The GitHub repository currently contains the README, web-client source, TypeScript client, OpenAPI draft, environment template, and CI configuration. The complete API/NestJS and Prisma source tree is **not yet synchronized into GitHub**; do not clone this repository expecting a deployable backend. A separate local source archive has been prepared for delivery in this conversation.
 
 ## Verification status
 
