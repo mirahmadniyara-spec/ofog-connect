@@ -4,6 +4,7 @@ on:
   pull_request:
 jobs:
   api:
+    if: ${{ hashFiles('apps/api/package.json') != '' }}
     runs-on: ubuntu-latest
     env:
       DATABASE_URL: postgresql://ci:ci@localhost:5432/ofoq_ci
