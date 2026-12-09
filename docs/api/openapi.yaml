@@ -1,0 +1,106 @@
+openapi: 3.1.0
+info:
+  title: Ofoq Connect API
+  version: 0.2.0
+  description: Early REST API for the independent Ofoq Connect service.
+servers:
+  - url: https://connect.example.com/api/v1
+paths:
+  /health:
+    get:
+      summary: API and database health
+      responses:
+        '200': { description: Service health; database can report degraded }
+  /auth/register:
+    post:
+      summary: Register a pending account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password, displayName]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, minLength: 12, maxLength: 128 }
+                displayName: { type: string, minLength: 2, maxLength: 60 }
+      responses:
+        '201': { description: Account created; email verification required }
+        '400': { description: Invalid input }
+        '409': { description: Email already registered }
+  /auth/verify-email:
+    get:
+      summary: Consume one-time email verification token
+      parameters:
+        - in: query
+          name: token
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Email verified }
+        '400': { description: Invalid, expired, or used token }
+  /auth/login:
+    post:
+      summary: Create session
+      responses:
+        '200': { description: Access and refresh tokens }
+        '401': { description: Invalid credentials or inactive account }
+  /auth/refresh:
+    post:
+      summary: Rotate refresh token
+      responses:
+        '200': { description: New token pair }
+        '401': { description: Invalid or previously rotated token }
+  /auth/logout:
+    post:
+      summary: Revoke refresh token
+      responses:
+        '200': { description: Revocation accepted }
+  /me:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: Current account and profile
+      responses:
+        '200': { description: Account profile }
+        '401': { description: Unauthorized }
+  /conversations:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: List conversations
+      responses:
+        '200': { description: Conversation list }
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Create direct or group conversation
+      responses:
+        '201': { description: Conversation created }
+  /conversations/{id}/messages:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: List messages; membership required
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Message list }
+        '403': { description: Not a participant }
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Send message; membership required
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '201': { description: Message created }
+        '403': { description: Not a participant }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
