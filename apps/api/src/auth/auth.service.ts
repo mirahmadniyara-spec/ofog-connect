@@ -45,7 +45,7 @@ export class AuthService {
     return {
       accessToken,
       tokenType: 'Bearer',
-      expiresIn: process.env.JWT_ACCESS_TTL ?? '10m',
+      expiresIn: '10m',
       user: { id: user.id, email: user.email, displayName: user.displayName },
     };
   }
