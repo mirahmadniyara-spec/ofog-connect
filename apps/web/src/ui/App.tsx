@@ -7,7 +7,21 @@ async function api<T>(path: string, init: RequestInit = {}, token?: string): Pro
   const headers = new Headers(init.headers);
   if (init.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
   if (token) headers.set('Authorization', `Bearer ${token}`);
-  const response = await fetch(`${API}${path}`, { ...init, headers });
+  let response = await fetch(`${API}${path}`, { ...init, headers });
+  if (response.status === 401 && token && !path.startsWith('/auth/')) {
+    const refresh = sessionStorage.getItem('ofoq_refresh_token');
+    if (refresh) {
+      const renewed = await fetch(`${API}/auth/refresh`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refreshToken: refresh }) });
+      if (renewed.ok) {
+        const pair = await renewed.json();
+        sessionStorage.setItem('ofoq_access_token', pair.accessToken);
+        sessionStorage.setItem('ofoq_refresh_token', pair.refreshToken);
+        window.dispatchEvent(new CustomEvent('ofoq-token-renewed', { detail: pair }));
+        headers.set('Authorization', `Bearer ${pair.accessToken}`);
+        response = await fetch(`${API}${path}`, { ...init, headers });
+      }
+    }
+  }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(Array.isArray(data.message) ? data.message.join('، ') : data.message || 'درخواست انجام نشد.');
   return data as T;
@@ -21,7 +35,7 @@ export function App() {
   const [selected, setSelected] = useState('');
   const [messages, setMessages] = useState<Message[]>([]);
   const [email, setEmail] = useState(''); const [password, setPassword] = useState(''); const [displayName, setDisplayName] = useState('');
-  const [message, setMessage] = useState(''); const [notice, setNotice] = useState(''); const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState(''); const [participantId, setParticipantId] = useState(''); const [notice, setNotice] = useState(''); const [busy, setBusy] = useState(false);
   const signOut = useCallback(async () => {
     if (refreshToken) { try { await api('/auth/logout', {method:'POST',body:JSON.stringify({refreshToken})}); } catch {} }
     sessionStorage.removeItem('ofoq_access_token'); sessionStorage.removeItem('ofoq_refresh_token');
@@ -32,6 +46,11 @@ export function App() {
     setUser(me); setConversations(chats);
     if (selected && !chats.some(c => c.id === selected)) setSelected('');
   }, [selected]);
+  useEffect(() => {
+    const renew = (event: Event) => { const pair = (event as CustomEvent<{accessToken:string;refreshToken:string}>).detail; setToken(pair.accessToken); setRefreshToken(pair.refreshToken); };
+    window.addEventListener('ofoq-token-renewed', renew);
+    return () => window.removeEventListener('ofoq-token-renewed', renew);
+  }, []);
   useEffect(() => { if (token) loadWorkspace(token).catch(() => signOut()); }, [token, loadWorkspace, signOut]);
   useEffect(() => {
     if (!token || !selected) { setMessages([]); return; }
@@ -52,6 +71,14 @@ export function App() {
     } catch (err) { setNotice(err instanceof Error ? err.message : 'خطای ارتباط با سرویس.'); }
     finally { setBusy(false); }
   }
+  async function startConversation(e: FormEvent) {
+    e.preventDefault(); if (!participantId.trim()) return; setBusy(true);
+    try {
+      const created = await api<Conversation>('/conversations', {method:'POST',body:JSON.stringify({kind:'DIRECT',participantIds:[participantId.trim()]})}, token);
+      setConversations(rows => [created, ...rows]); setSelected(created.id); setParticipantId(''); setNotice('گفت‌وگو ایجاد شد.');
+    } catch (err) { setNotice(err instanceof Error ? err.message : 'ایجاد گفت‌وگو ناموفق بود.'); }
+    finally { setBusy(false); }
+  }
   async function sendMessage(e: FormEvent) {
     e.preventDefault(); if (!selected || !message.trim()) return; setBusy(true);
     try {
@@ -64,7 +91,7 @@ export function App() {
     <header><span className="mark">ا</span><div><strong>افق کانکت</strong><small>خوش آمدید، {user.profile?.displayName || user.email}</small></div><button className="quiet" onClick={signOut}>خروج</button></header>
     <section className="hero compact"><p className="eyebrow">زیست‌بوم افق اندیشه</p><h1>فضای گفت‌وگو و همکاری</h1><p>هسته پیام‌رسانی پایه فعال در نسخه توسعه‌ای.</p></section>
     <section className="chat-layout">
-      <aside className="panel chat-list"><h2>گفت‌وگوها</h2>{conversations.length ? conversations.map(c => <button key={c.id} className={`chat-item ${selected===c.id?'chosen':''}`} onClick={()=>setSelected(c.id)}><strong>{c.kind==='GROUP'?'گروه':'گفت‌وگوی مستقیم'}</strong><small>{c.latestMessage?.body || 'هنوز پیامی ثبت نشده'}</small></button>) : <p className="privacy">هنوز گفت‌وگویی ندارید.</p>}</aside>
+      <aside className="panel chat-list"><h2>گفت‌وگوها</h2><form className="new-chat" onSubmit={startConversation}><label>شناسه کاربر مقصد<input value={participantId} onChange={e=>setParticipantId(e.target.value)} placeholder="UUID کاربر" required/></label><button className="primary" disabled={busy}>گفت‌وگوی تازه</button></form>{conversations.length ? conversations.map(c => <button key={c.id} className={`chat-item ${selected===c.id?'chosen':''}`} onClick={()=>setSelected(c.id)}><strong>{c.kind==='GROUP'?'گروه':'گفت‌وگوی مستقیم'}</strong><small>{c.latestMessage?.body || 'هنوز پیامی ثبت نشده'}</small></button>) : <p className="privacy">هنوز گفت‌وگویی ندارید.</p>}</aside>
       <section className="panel chat-room"><h2>{selected?'پیام‌ها':'یک گفت‌وگو را انتخاب کنید'}</h2>{selected ? <><div className="messages">{messages.map(m=><article key={m.id} className={`bubble ${m.senderId===user.id?'mine':''}`}><small>{m.sender?.profile?.displayName || (m.senderId===user.id?'شما':'عضو')}</small><p>{m.body}</p><time>{new Date(m.createdAt).toLocaleString('fa-IR')}</time></article>)}</div><form className="send-form" onSubmit={sendMessage}><input aria-label="متن پیام" value={message} onChange={e=>setMessage(e.target.value)} maxLength={5000} placeholder="پیام خود را بنویسید…" required/><button className="primary" disabled={busy}>ارسال</button></form></> : <p className="privacy">برای شروع پیام‌رسانی، یک گفت‌وگوی موجود را انتخاب کنید. ایجاد گروه و دعوت اعضا در مرحله بعدی توسعه قرار دارد.</p>}</section>
     </section>
     {notice && <p className="notice" role="status">{notice}</p>}<footer>جامعهٔ آرمانی یافتنی نیست؛ ساختنی است.</footer>
