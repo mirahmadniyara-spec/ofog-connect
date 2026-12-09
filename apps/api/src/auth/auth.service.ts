@@ -41,8 +41,12 @@ export class AuthService {
       await this.prisma.emailVerificationToken.create({
         data: { userId: user.id, tokenHash: this.hashToken(token), expiresAt: new Date(Date.now() + EMAIL_VERIFY_TTL_MS) },
       });
-      await this.mail.sendVerification(user.email, user.displayName, token);
-      return { message: 'If the account can be created, a verification email has been sent. Verify your email before signing in.' };
+      try {
+        await this.mail.sendVerification(user.email, user.displayName, token);
+        return { message: 'Account created. Check your email and verify the address before signing in.' };
+      } catch {
+        return { message: 'Account created, but email delivery could not be confirmed. Configure email delivery and request a new verification link.' };
+      }
     } catch (error) {
       if (typeof error === 'object' && error !== null && 'code' in error && error.code === 'P2002') {
         throw new ConflictException('An account with this email already exists.');
