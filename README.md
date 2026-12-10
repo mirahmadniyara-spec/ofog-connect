@@ -8,7 +8,7 @@ A standalone, API-first communication and community platform for the Ofoq Andish
 - **Web/PWA:** React + Vite. The prototype now includes registration/login, account workspace, conversation list, direct-conversation creation, and basic message send/read through the API.
 - **TypeScript client:** `packages/client-ts/src/index.ts`, a platform-neutral REST client for browser, PWA, and JavaScript-based mobile clients.
 - **API contract:** `docs/api/openapi.yaml`.
-- **WordPress bridge:** `integrations/wordpress/ofoq-connect-bridge`, a secure HTTPS launch link for WordPress installations that support custom plugins. It does not provide SSO.
+- **WordPress bridge:** `integrations/wordpress/ofoq-connect-bridge`, a configurable HTTPS launch-link plugin for WordPress installations that support custom plugins. It does not provide SSO; see `docs/wordpress-bridge.md`.
 - **Mobile/desktop:** Flutter, React Native, Kotlin, Swift, PWA, Electron, or Tauri can connect through the same HTTPS API. Mobile clients should keep refresh tokens in Keychain/Keystore.
 
 PostgreSQL is the source of truth. No client interface should connect directly to the database.
@@ -65,4 +65,4 @@ A full dependency installation attempt timed out in this environment. Therefore,
 
 **This repository is an early development baseline, not a production-ready deployed service.**
 
-The current WordPress.com Simple plan cannot install custom plugins or host the independent backend. Keep the existing WordPress.com page as the public information/entry page until the independent service is deployed.
+The current افق اندیشه WordPress.com site is on the Simple plan and cannot install custom plugins or host the independent backend. The bridge plugin is prepared in this branch but cannot be installed on that site under its current plan. Keep the existing site unchanged as the public information/entry page until a supported hosting route and a real HTTPS application deployment are approved.
