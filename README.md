@@ -66,3 +66,15 @@ A full dependency installation attempt timed out in this environment. Therefore,
 **This repository is an early development baseline, not a production-ready deployed service.**
 
 The current WordPress.com Simple plan cannot install custom plugins or host the independent backend. Keep the existing WordPress.com page as the public information/entry page until the independent service is deployed.
+
+## Central AI gateway (initial implementation)
+
+The API includes an authenticated, provider-neutral chat gateway:
+- `POST /api/v1/ai/chat` (JWT required).
+- Request body: `{ "messages": [{ "role": "user", "content": "..." }] }`.
+- The AI provider endpoint, API key, model, and system prompt are configured only in the API server environment (`AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL`, `AI_SYSTEM_PROMPT`).
+- The API key is never sent to browser or mobile clients.
+- Requests are bounded by DTO validation, a per-route throttle, and a 45-second upstream timeout.
+- The gateway uses the OpenAI-compatible Chat Completions interface, allowing compatible providers to be swapped without changing clients.
+
+This is the first text-chat gateway only. It does not yet include conversation persistence, retrieval/memory, speech, moderation workflows, or production provider credentials. Configure secrets on the server before testing; never commit them.
