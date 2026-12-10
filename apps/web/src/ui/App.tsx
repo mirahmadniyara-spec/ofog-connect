@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { AiAssistant } from './AiAssistant';
 const API = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000/api/v1';
 type User = { id: string; email: string; displayName: string };
 type Conversation = { id: string; type: 'DIRECT'|'GROUP'; participants: Array<{userId:string}>; messages: Array<{body:string;createdAt:string}> };
@@ -33,6 +34,7 @@ export function App() {
   const [user, setUser] = useState<User|null>(null);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selected, setSelected] = useState('');
+  const [section, setSection] = useState<'ai'|'community'>('ai');
   const [messages, setMessages] = useState<Message[]>([]);
   const [email, setEmail] = useState(''); const [password, setPassword] = useState(''); const [displayName, setDisplayName] = useState('');
   const [message, setMessage] = useState(''); const [participantId, setParticipantId] = useState(''); const [notice, setNotice] = useState(''); const [busy, setBusy] = useState(false);
@@ -89,11 +91,12 @@ export function App() {
   }
   if (token && user) return <main className="shell workspace">
     <header><span className="mark">ا</span><div><strong>افق کانکت</strong><small>خوش آمدید، {user.displayName || user.email}</small></div><button className="quiet" onClick={signOut}>خروج</button></header>
-    <section className="hero compact"><p className="eyebrow">زیست‌بوم افق اندیشه</p><h1>فضای گفت‌وگو و همکاری</h1><p>هسته پیام‌رسانی پایه فعال در نسخه توسعه‌ای.</p></section>
-    <section className="chat-layout">
+    <section className="hero compact"><p className="eyebrow">زیست‌بوم افق اندیشه</p><h1>دستیار هوشمند و فضای همکاری</h1><p>یک هسته مستقل برای گفت‌وگو و اتصال تدریجی ابزارهای افق اندیشه و بازار آهن.</p></section>
+    <nav className="workspace-tabs" aria-label="بخش‌های افق کانکت"><button className={section==='ai'?'selected':''} onClick={()=>setSection('ai')}>دستیار هوشمند</button><button className={section==='community'?'selected':''} onClick={()=>setSection('community')}>گفت‌وگوها</button></nav>
+    {section==='ai' ? <AiAssistant token={token}/> : <section className="chat-layout">
       <aside className="panel chat-list"><h2>گفت‌وگوها</h2><form className="new-chat" onSubmit={startConversation}><label>شناسه کاربر مقصد<input value={participantId} onChange={e=>setParticipantId(e.target.value)} placeholder="UUID کاربر" required/></label><button className="primary" disabled={busy}>گفت‌وگوی تازه</button></form>{conversations.length ? conversations.map(c => <button key={c.id} className={`chat-item ${selected===c.id?'chosen':''}`} onClick={()=>setSelected(c.id)}><strong>{c.type==='GROUP'?'گروه':'گفت‌وگوی مستقیم'}</strong><small>{c.messages?.[0]?.body || 'هنوز پیامی ثبت نشده'}</small></button>) : <p className="privacy">هنوز گفت‌وگویی ندارید.</p>}</aside>
       <section className="panel chat-room"><h2>{selected?'پیام‌ها':'یک گفت‌وگو را انتخاب کنید'}</h2>{selected ? <><div className="messages">{messages.map(m=><article key={m.id} className={`bubble ${m.senderId===user.id?'mine':''}`}><small>{m.sender?.displayName || (m.senderId===user.id?'شما':'عضو')}</small><p>{m.body}</p><time>{new Date(m.createdAt).toLocaleString('fa-IR')}</time></article>)}</div><form className="send-form" onSubmit={sendMessage}><input aria-label="متن پیام" value={message} onChange={e=>setMessage(e.target.value)} maxLength={5000} placeholder="پیام خود را بنویسید…" required/><button className="primary" disabled={busy}>ارسال</button></form></> : <p className="privacy">برای شروع پیام‌رسانی، یک گفت‌وگوی موجود را انتخاب کنید. ایجاد گروه و دعوت اعضا در مرحله بعدی توسعه قرار دارد.</p>}</section>
-    </section>
+    </section>}
     {notice && <p className="notice" role="status">{notice}</p>}<footer>جامعهٔ آرمانی یافتنی نیست؛ ساختنی است.</footer>
   </main>;
   return <main className="shell"><header><span className="mark">ا</span><div><strong>افق کانکت</strong><small>گفت‌وگو، همکاری، یادگیری</small></div></header>
