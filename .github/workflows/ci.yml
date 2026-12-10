@@ -47,3 +47,10 @@ jobs:
           node-version: 22
       - run: npm install --no-audit --no-fund
       - run: npm run build
+
+  wordpress-bridge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check WordPress bridge PHP syntax
+        run: php -l integrations/wordpress/ofoq-connect-bridge/ofoq-connect-bridge.php
