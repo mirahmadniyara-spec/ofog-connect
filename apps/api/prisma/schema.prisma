@@ -32,8 +32,16 @@ model Profile {
   updatedAt DateTime @updatedAt
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
-enum UserStatus { ACTIVE SUSPENDED DELETED }
-enum ProfileVisibility { PUBLIC MEMBERS PRIVATE }
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+enum ProfileVisibility {
+  PUBLIC
+  MEMBERS
+  PRIVATE
+}
 model Conversation {
   id String @id @default(cuid())
   type ConversationType
@@ -68,7 +76,10 @@ model Message {
   @@index([conversationId, createdAt])
   @@index([senderId, createdAt])
 }
-enum ConversationType { DIRECT GROUP }
+enum ConversationType {
+  DIRECT
+  GROUP
+}
 model Session {
   id String @id @default(cuid())
   userId String
