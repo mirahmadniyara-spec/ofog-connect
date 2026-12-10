@@ -1,1 +1,20 @@
-{"name":"افق کانکت","short_name":"افق کانکت","lang":"fa","dir":"rtl","start_url":"/","display":"standalone","background_color":"#f2f6f7","theme_color":"#0f2438","icons":[]}
+{
+  "id": "/",
+  "name": "افق کانکت",
+  "short_name": "افق کانکت",
+  "description": "فضای ارتباط و همکاری هوشمند افق اندیشه",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#f2f6f7",
+  "theme_color": "#0f2438",
+  "categories": ["social", "communication", "education"],
+  "icons": [
+    { "src": "/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icons/maskable.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}
