@@ -9,7 +9,7 @@ export class AiService {
   async chat(userId: string, input: ChatDto) {
     const apiKey = this.config.get<string>('AI_API_KEY');
     const baseUrl = (this.config.get<string>('AI_BASE_URL') ?? 'https://api.openai.com/v1').replace(/\/+$/, '');
-    const model = input.model ?? this.config.get<string>('AI_MODEL') ?? 'gpt-4o-mini';
+    const model = this.config.get<string>('AI_MODEL') ?? 'gpt-4o-mini';
     if (!apiKey) {
       throw new ServiceUnavailableException('AI provider is not configured. Set AI_API_KEY on the server.');
     }
@@ -45,7 +45,6 @@ export class AiService {
         answer,
         model: data.model ?? model,
         usage: data.usage ?? null,
-        requestor: userId,
       };
     } catch (error) {
       if (error instanceof BadGatewayException || error instanceof ServiceUnavailableException) throw error;
