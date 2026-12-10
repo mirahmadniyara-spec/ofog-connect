@@ -16,9 +16,4 @@ export class ChatDto {
   @ValidateNested({ each: true })
   @Type(() => ChatMessageDto)
   messages!: ChatMessageDto[];
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(120)
-  model?: string;
 }
