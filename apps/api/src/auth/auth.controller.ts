@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Post, Req, UseGuards } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { AuthGuard } from '@nestjs/passport';
 import { Throttle } from '@nestjs/throttler';
 import { Request } from 'express';
@@ -14,7 +15,7 @@ type AuthenticatedRequest = Request & { user: { userId: string; email: string } 
 
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly auth: AuthService) {}
+  constructor(private readonly auth: AuthService, private readonly config: ConfigService) {}
 
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Post('register')
@@ -65,7 +66,9 @@ export class AuthController {
 
   @UseGuards(AuthGuard('jwt'))
   @Get('me')
-  me(@Req() request: AuthenticatedRequest) {
-    return this.auth.getProfile(request.user.userId);
+  async me(@Req() request: AuthenticatedRequest) {
+    const profile = await this.auth.getProfile(request.user.userId);
+    const adminEmails = (this.config.get<string>('ADMIN_EMAILS') ?? '').split(',').map((value) => value.trim().toLowerCase()).filter(Boolean);
+    return { ...profile, isAdmin: adminEmails.includes(profile.email.toLowerCase()) };
   }
 }
