@@ -28,6 +28,10 @@ The local v0.2 development bundle includes:
 
 The GitHub repository now contains an initial NestJS/Prisma API implementation under `apps/api`, including registration, Argon2id password hashing, JWT login, authenticated profile lookup, persisted direct/group conversations, and membership-checked message read/write endpoints. This is a real backend source foundation, but it is not yet a complete social/communications product or a deployed service.
 
+## Admin console
+
+The admin console is protected by server-side authorization. Set `ADMIN_EMAILS` on the API host to a comma-separated allowlist of existing, verified account email addresses. Only those accounts receive the Management tab and can call `/api/v1/admin/*`. The initial panel provides service counts, searchable user listing, and account suspension/reactivation. An unset allowlist disables admin access. Never put this setting in the web app environment or commit real administrator addresses/secrets. Sign out and sign in again after changing the allowlist.
+
 ## Run locally with Docker Compose
 
 1. Copy `.env.example` to `.env`.
